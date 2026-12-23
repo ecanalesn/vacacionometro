@@ -8,6 +8,11 @@ Aplicación web en Phoenix LiveView y API REST, hechas con Elixir.</p>
 </p>
 
 <p align="center">
+  <strong><a href="https://vacacionometro.onrender.com">Ver la demo</a></strong><br>
+  <sub>Si lleva un rato sin visitas, tarda cerca de un minuto en despertar.</sub>
+</p>
+
+<p align="center">
   <img src="docs/cuadrante.png" alt="Cuadrante de diciembre: las ausencias de cada empleado por días, las solicitudes por revisar y el saldo de vacaciones" width="900">
 </p>
 
