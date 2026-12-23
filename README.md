@@ -146,9 +146,6 @@ Hay tests del cálculo de días laborables, de cada regla de negocio del context
 - **Paginación** en los listados.
 - Días de vacaciones que **pasan al año siguiente**.
 
-## 📩 Contacto
-¿Quieres comentar algo del proyecto? Escríbeme a **[estefania.canalesn@gmail.com](mailto:estefania.canalesn@gmail.com)**.
-
 ---
 
 <sub>Los datos de ejemplo (`priv/repo/seeds.exs`) son ficticios.</sub>
