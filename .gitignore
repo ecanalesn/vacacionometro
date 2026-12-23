@@ -1,0 +1,14 @@
+# Compilación y dependencias
+/_build/
+/deps/
+/cover/
+/doc/
+*.ez
+erl_crash.dump
+
+# Bases de datos SQLite locales
+*.db
+*.db-*
+
+# Releases
+/vacacionometro-*.tar

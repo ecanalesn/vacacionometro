@@ -1,0 +1,154 @@
+<h1 align="center">🏖️ Vacacionómetro</h1>
+
+<p align="center"><strong>Las vacaciones y ausencias de la plantilla, sin hojas de cálculo ni cuentas a mano.</strong><br>
+API REST hecha con Elixir y Phoenix.</p>
+
+<p align="center">
+  <a href="https://github.com/ecanalesn/vacacionometro/actions/workflows/ci.yml"><img src="https://github.com/ecanalesn/vacacionometro/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
+Vacacionómetro es el motor de una herramienta de recursos humanos: cada empleado pide sus vacaciones, sus asuntos propios o su baja, la persona responsable las aprueba o las rechaza, y la API lleva la cuenta de los días que le quedan a cada uno. Las reglas se aplican siempre en el servidor, así que da igual desde dónde llegue la petición: nunca se aprueban más días de los que tiene un empleado ni dos ausencias a la vez.
+
+## 🎯 Qué hace
+- **Empleados** con sus días de vacaciones al año (22 por defecto).
+- **Solicitudes** de tres tipos: `vacaciones`, `asuntos_propios` y `baja_medica`.
+- Cada solicitud empieza **pendiente** y se **aprueba** o se **rechaza** una sola vez.
+- **Saldo de vacaciones** por año: días disfrutados, pendientes de aprobar y disponibles.
+- **Filtros** para ver, por ejemplo, todo lo pendiente de revisar o lo de un empleado.
+
+## 📏 Reglas de negocio
+- 📅 **Fechas coherentes**: la fecha de fin no puede ser anterior a la de inicio, y las dos tienen que ser del mismo año (el saldo se lleva por año natural).
+- 🗓️ **Solo cuentan los días laborables**: de lunes a viernes. Una semana de lunes a domingo son 5 días, y un fin de semana suelto no se puede pedir.
+- 🚫 **Sin solapamientos**: un empleado no puede tener dos solicitudes pendientes o aprobadas en las mismas fechas. Las rechazadas no cuentan.
+- 💼 **Nunca más días de los que hay**: las vacaciones no pueden superar el saldo disponible. Las pendientes ya reservan sus días, así que aprobar nunca deja el saldo en negativo.
+- 🔁 **Una sola revisión**: solo se puede aprobar o rechazar una solicitud pendiente. Si dos personas la revisan a la vez, solo vale la primera.
+- 🩺 Las **bajas médicas** y los **asuntos propios** no gastan días de vacaciones.
+
+## 🔌 Endpoints
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/api/empleados` | Lista los empleados |
+| `POST` | `/api/empleados` | Da de alta un empleado |
+| `GET` | `/api/empleados/:id` | Un empleado |
+| `GET` | `/api/empleados/:id/saldo?anio=2027` | Saldo de vacaciones del año (por defecto, el actual) |
+| `GET` | `/api/solicitudes?estado=pendiente&empleado_id=1` | Lista las solicitudes (filtros opcionales) |
+| `POST` | `/api/solicitudes` | Crea una solicitud |
+| `GET` | `/api/solicitudes/:id` | Una solicitud |
+| `PATCH` | `/api/solicitudes/:id/aprobar` | Aprueba una solicitud pendiente |
+| `PATCH` | `/api/solicitudes/:id/rechazar` | Rechaza una solicitud pendiente |
+
+### ⚠️ Errores
+| Código | Cuándo |
+|---|---|
+| `400` | Un parámetro mal formado (por ejemplo, `?anio=dos mil`) |
+| `404` | El empleado o la solicitud no existen |
+| `409` | Se intenta aprobar o rechazar una solicitud que ya no está pendiente |
+| `422` | Los datos no cumplen las reglas; la respuesta dice qué campo falla y por qué |
+
+## 💬 Ejemplos
+Crear una solicitud:
+
+```bash
+curl -X POST http://localhost:4000/api/solicitudes \
+  -H "Content-Type: application/json" \
+  -d '{"solicitud": {"empleado_id": 1, "tipo": "vacaciones", "fecha_inicio": "2027-03-01", "fecha_fin": "2027-03-07", "motivo": "Puente"}}'
+```
+
+```json
+{
+  "data": {
+    "id": 6,
+    "empleado_id": 1,
+    "tipo": "vacaciones",
+    "fecha_inicio": "2027-03-01",
+    "fecha_fin": "2027-03-07",
+    "dias": 5,
+    "estado": "pendiente",
+    "motivo": "Puente"
+  }
+}
+```
+
+Si se solapa con otra o pide más días de los que quedan, responde `422`:
+
+```json
+{
+  "errors": {
+    "dias": ["supera los días de vacaciones disponibles (3)"]
+  }
+}
+```
+
+Consultar el saldo:
+
+```bash
+curl http://localhost:4000/api/empleados/1/saldo?anio=2027
+```
+
+```json
+{
+  "data": {
+    "empleado_id": 1,
+    "anio": 2027,
+    "dias_anuales": 22,
+    "dias_disfrutados": 10,
+    "dias_pendientes": 5,
+    "dias_disponibles": 7
+  }
+}
+```
+
+> 💡 En PowerShell, usa `curl.exe` en lugar de `curl`, o prueba la API con una extensión como REST Client o Thunder Client en VS Code.
+
+## 🧱 Cómo está hecha
+- **Elixir + Phoenix** en modo API (sin HTML).
+- **Ecto** con **SQLite**: no hace falta instalar ningún servidor de base de datos.
+- Las reglas de negocio están en un **contexto** (`Vacacionometro.Ausencias`), separadas de los controladores, que solo traducen HTTP a llamadas al contexto. Los errores se convierten en respuestas HTTP en un único sitio (`FallbackController`).
+- Las comprobaciones contra la base de datos y la inserción van en la **misma transacción**, y el cambio de estado lleva la condición «pendiente» en el propio `UPDATE`.
+
+```
+lib/
+├── vacacionometro/
+│   ├── ausencias.ex              ← contexto: reglas de negocio y saldo
+│   └── ausencias/
+│       ├── empleado.ex           ← schema y validaciones
+│       ├── solicitud.ex          ← schema, validaciones y cálculo de días
+│       └── calendario.ex         ← días laborables
+└── vacacionometro_web/
+    ├── router.ex                 ← rutas /api
+    └── controllers/              ← controladores, vistas JSON y errores
+priv/repo/
+├── migrations/                   ← tablas empleados y solicitudes
+└── seeds.exs                     ← datos de ejemplo
+test/                             ← tests del contexto y de los controladores
+```
+
+## 🚀 Arrancarla en local
+Necesitas **Elixir 1.15 o superior** (con Erlang/OTP). En Windows, el instalador está en [elixir-lang.org/install.html](https://elixir-lang.org/install.html#windows).
+
+```bash
+mix setup         # instala dependencias, crea la base de datos y carga datos de ejemplo
+mix phx.server    # arranca en http://localhost:4000
+```
+
+Para empezar de cero con los datos de ejemplo: `mix ecto.reset`.
+
+## ✅ Tests
+```bash
+mix test
+```
+
+Hay tests del cálculo de días laborables, de cada regla de negocio del contexto y de todos los endpoints, incluidas las respuestas de error. Usan fechas fijas, así que dan el mismo resultado se ejecuten el día que se ejecuten. GitHub Actions los pasa en cada `push`.
+
+## 🛣️ Próximos pasos
+- **Festivos** nacionales y locales, para que tampoco cuenten como días de vacaciones.
+- **Autenticación y roles**: que cada empleado solo vea lo suyo y solo los responsables puedan aprobar.
+- **Paginación** en los listados.
+- Días de vacaciones que **pasan al año siguiente**.
+
+## 📩 Contacto
+¿Quieres comentar algo del proyecto? Escríbeme a **[estefania.canalesn@gmail.com](mailto:estefania.canalesn@gmail.com)**.
+
+---
+
+<sub>Los datos de ejemplo (`priv/repo/seeds.exs`) son ficticios.</sub>
