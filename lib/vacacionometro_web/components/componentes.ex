@@ -161,7 +161,7 @@ defmodule VacacionometroWeb.Componentes do
           </div>
           <div class="modal-body" id="confirmar-texto">
             <p><strong id="confirmar-resumen"></strong></p>
-            <p>Esta decisión no se puede deshacer.</p>
+            <p>Esta acción no se puede deshacer.</p>
           </div>
           <div class="modal-footer">
             <button type="button" class="boton" data-bs-dismiss="modal">Cancelar</button>
