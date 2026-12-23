@@ -20,6 +20,21 @@ defmodule Vacacionometro.Ausencias do
   alias Vacacionometro.Repo
   alias Vacacionometro.Ausencias.{Empleado, Solicitud}
 
+  @tema "ausencias"
+
+  @doc """
+  Suscribe el proceso actual a los cambios. Tras cada alta o revisión recibe
+  `:ausencias_actualizadas`, venga el cambio de la web o de la API.
+  """
+  def subscribe, do: Phoenix.PubSub.subscribe(Vacacionometro.PubSub, @tema)
+
+  defp avisar({:ok, _} = resultado) do
+    Phoenix.PubSub.broadcast(Vacacionometro.PubSub, @tema, :ausencias_actualizadas)
+    resultado
+  end
+
+  defp avisar(error), do: error
+
   ## Empleados
 
   def list_empleados do
@@ -40,6 +55,7 @@ defmodule Vacacionometro.Ausencias do
     %Empleado{}
     |> Empleado.changeset(attrs)
     |> Repo.insert()
+    |> avisar()
   end
 
   @doc """
@@ -50,32 +66,44 @@ defmodule Vacacionometro.Ausencias do
     * `dias_disponibles`: lo que puede pedir todavía.
   """
   def saldo(%Empleado{} = empleado, anio \\ Date.utc_today().year) do
+    [empleado] |> saldos(anio) |> Map.fetch!(empleado.id)
+  end
+
+  @doc """
+  Saldos de varios empleados en un año, como mapa `%{empleado_id => saldo}`.
+  Hace una sola consulta, sea cual sea el número de empleados.
+  """
+  def saldos(empleados, anio) do
+    ids = Enum.map(empleados, & &1.id)
     inicio = Date.new!(anio, 1, 1)
     fin = Date.new!(anio, 12, 31)
 
     totales =
       from(s in Solicitud,
         where:
-          s.empleado_id == ^empleado.id and s.tipo == "vacaciones" and
+          s.empleado_id in ^ids and s.tipo == "vacaciones" and
             s.estado in ["pendiente", "aprobada"] and
             s.fecha_inicio >= ^inicio and s.fecha_inicio <= ^fin,
-        group_by: s.estado,
-        select: {s.estado, sum(s.dias)}
+        group_by: [s.empleado_id, s.estado],
+        select: {{s.empleado_id, s.estado}, sum(s.dias)}
       )
       |> Repo.all()
       |> Map.new()
 
-    disfrutados = Map.get(totales, "aprobada") || 0
-    pendientes = Map.get(totales, "pendiente") || 0
+    Map.new(empleados, fn empleado ->
+      disfrutados = Map.get(totales, {empleado.id, "aprobada"}, 0)
+      pendientes = Map.get(totales, {empleado.id, "pendiente"}, 0)
 
-    %{
-      empleado_id: empleado.id,
-      anio: anio,
-      dias_anuales: empleado.dias_anuales,
-      dias_disfrutados: disfrutados,
-      dias_pendientes: pendientes,
-      dias_disponibles: empleado.dias_anuales - disfrutados - pendientes
-    }
+      {empleado.id,
+       %{
+         empleado_id: empleado.id,
+         anio: anio,
+         dias_anuales: empleado.dias_anuales,
+         dias_disfrutados: disfrutados,
+         dias_pendientes: pendientes,
+         dias_disponibles: empleado.dias_anuales - disfrutados - pendientes
+       }}
+    end)
   end
 
   ## Solicitudes
@@ -90,6 +118,20 @@ defmodule Vacacionometro.Ausencias do
     filtros
     |> Enum.reduce(query, &filtrar/2)
     |> Repo.all()
+  end
+
+  @doc """
+  Solicitudes pendientes o aprobadas que tocan algún día entre dos fechas,
+  ambas incluidas.
+  """
+  def list_ausencias_entre(%Date{} = inicio, %Date{} = fin) do
+    Repo.all(
+      from s in Solicitud,
+        where:
+          s.estado in ["pendiente", "aprobada"] and
+            s.fecha_inicio <= ^fin and s.fecha_fin >= ^inicio,
+        order_by: [asc: s.fecha_inicio, asc: s.id]
+    )
   end
 
   defp filtrar({"estado", estado}, query) when is_binary(estado) do
@@ -133,6 +175,7 @@ defmodule Vacacionometro.Ausencias do
         {:error, changeset} -> Repo.rollback(changeset)
       end
     end)
+    |> avisar()
   end
 
   def aprobar_solicitud(%Solicitud{} = solicitud), do: cambiar_estado(solicitud, "aprobada")
@@ -148,7 +191,7 @@ defmodule Vacacionometro.Ausencias do
       |> Repo.update_all(set: [estado: nuevo_estado, updated_at: ahora])
 
     case filas do
-      1 -> {:ok, Repo.get!(Solicitud, id)}
+      1 -> avisar({:ok, Repo.get!(Solicitud, id)})
       0 -> {:error, :no_pendiente}
     end
   end

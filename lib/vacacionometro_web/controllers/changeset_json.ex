@@ -18,7 +18,8 @@ defmodule VacacionometroWeb.ChangesetJSON do
     %{errors: Ecto.Changeset.traverse_errors(changeset, &traducir/1)}
   end
 
-  defp traducir({mensaje, opts}) do
+  @doc "Traduce un error de changeset. También lo usan los formularios de la web."
+  def traducir({mensaje, opts}) do
     mensaje = Map.get(@traducciones, mensaje, mensaje)
 
     Regex.replace(~r"%{(\w+)}", mensaje, fn _, clave ->

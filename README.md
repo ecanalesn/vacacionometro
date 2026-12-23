@@ -1,13 +1,13 @@
 <h1 align="center">🏖️ Vacacionómetro</h1>
 
 <p align="center"><strong>Las vacaciones y ausencias de la plantilla, sin hojas de cálculo ni cuentas a mano.</strong><br>
-API REST hecha con Elixir y Phoenix.</p>
+Aplicación web en Phoenix LiveView y API REST, hechas con Elixir.</p>
 
 <p align="center">
   <a href="https://github.com/ecanalesn/vacacionometro/actions/workflows/ci.yml"><img src="https://github.com/ecanalesn/vacacionometro/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
-Vacacionómetro es el motor de una herramienta de recursos humanos: cada empleado pide sus vacaciones, sus asuntos propios o su baja, la persona responsable las aprueba o las rechaza, y la API lleva la cuenta de los días que le quedan a cada uno. Las reglas se aplican siempre en el servidor, así que da igual desde dónde llegue la petición: nunca se aprueban más días de los que tiene un empleado ni dos ausencias a la vez.
+Vacacionómetro es una herramienta de recursos humanos: cada empleado pide sus vacaciones, sus asuntos propios o su baja, la persona responsable las aprueba o las rechaza, y la aplicación lleva la cuenta de los días que le quedan a cada uno. Las reglas se aplican siempre en el servidor, así que da igual desde dónde llegue la petición: nunca se aprueban más días de los que tiene un empleado ni dos ausencias a la vez.
 
 ## 🎯 Qué hace
 - **Empleados** con sus días de vacaciones al año (22 por defecto).
@@ -15,6 +15,14 @@ Vacacionómetro es el motor de una herramienta de recursos humanos: cada emplead
 - Cada solicitud empieza **pendiente** y se **aprueba** o se **rechaza** una sola vez.
 - **Saldo de vacaciones** por año: días disfrutados, pendientes de aprobar y disponibles.
 - **Filtros** para ver, por ejemplo, todo lo pendiente de revisar o lo de un empleado.
+
+## 🖥️ Pantallas
+- **Cuadrante** (`/`): quién falta cada día del mes, las solicitudes por revisar y el saldo de cada empleado.
+- **Solicitudes** (`/solicitudes`): listado con filtros por estado y empleado, que se guardan en la URL.
+- **Pedir ausencia** (`/solicitudes/nueva`): calcula los días laborables y el saldo que quedaría antes de enviarla.
+- **Empleados** (`/empleados`): la plantilla con su saldo del año y el alta de empleados.
+
+Las pantallas **se actualizan solas**: si alguien aprueba una solicitud o llega una nueva por la API, cambia en todos los navegadores abiertos. Se adaptan al móvil y al modo oscuro.
 
 ## 📏 Reglas de negocio
 - 📅 **Fechas coherentes**: la fecha de fin no puede ser anterior a la de inicio, y las dos tienen que ser del mismo año (el saldo se lleva por año natural).
@@ -101,7 +109,9 @@ curl http://localhost:4000/api/empleados/1/saldo?anio=2027
 > 💡 En PowerShell, usa `curl.exe` en lugar de `curl`, o prueba la API con una extensión como REST Client o Thunder Client en VS Code.
 
 ## 🧱 Cómo está hecha
-- **Elixir + Phoenix** en modo API (sin HTML).
+- **Elixir + Phoenix**, con **LiveView** para las pantallas y JSON para la API.
+- La web y la API usan **el mismo contexto**, así que cumplen las mismas reglas. Cada cambio se avisa por **PubSub** y las pantallas abiertas se refrescan.
+- **CSS propio y sin empaquetador**: no hace falta Node. El JavaScript de LiveView se sirve desde las dependencias.
 - **Ecto** con **SQLite**: no hace falta instalar ningún servidor de base de datos.
 - Las reglas de negocio están en un **contexto** (`Vacacionometro.Ausencias`), separadas de los controladores, que solo traducen HTTP a llamadas al contexto. Los errores se convierten en respuestas HTTP en un único sitio (`FallbackController`).
 - Las comprobaciones contra la base de datos y la inserción van en la **misma transacción**, y el cambio de estado lleva la condición «pendiente» en el propio `UPDATE`.
@@ -115,12 +125,16 @@ lib/
 │       ├── solicitud.ex          ← schema, validaciones y cálculo de días
 │       └── calendario.ex         ← días laborables
 └── vacacionometro_web/
-    ├── router.ex                 ← rutas /api
+    ├── router.ex                 ← rutas de la web y de /api
+    ├── live/                     ← pantallas (LiveView)
+    ├── components/               ← estructura de página y componentes
+    ├── fechas.ex                 ← fechas en español
     └── controllers/              ← controladores, vistas JSON y errores
+priv/static/                      ← CSS, JavaScript e icono
 priv/repo/
 ├── migrations/                   ← tablas empleados y solicitudes
 └── seeds.exs                     ← datos de ejemplo
-test/                             ← tests del contexto y de los controladores
+test/                             ← tests del contexto, de las pantallas y de los controladores
 ```
 
 ## 🚀 Arrancarla en local
@@ -138,11 +152,11 @@ Para empezar de cero con los datos de ejemplo: `mix ecto.reset`.
 mix test
 ```
 
-Hay tests del cálculo de días laborables, de cada regla de negocio del contexto y de todos los endpoints, incluidas las respuestas de error. Usan fechas fijas, así que dan el mismo resultado se ejecuten el día que se ejecuten. GitHub Actions los pasa en cada `push`.
+Hay tests del cálculo de días laborables, de cada regla de negocio del contexto, de las pantallas y de todos los endpoints, incluidas las respuestas de error. Usan fechas fijas, así que dan el mismo resultado se ejecuten el día que se ejecuten. GitHub Actions los pasa en cada `push`.
 
 ## 🛣️ Próximos pasos
 - **Festivos** nacionales y locales, para que tampoco cuenten como días de vacaciones.
-- **Autenticación y roles**: que cada empleado solo vea lo suyo y solo los responsables puedan aprobar.
+- **Autenticación y roles**: que cada empleado solo vea lo suyo y solo los responsables puedan aprobar. Ahora mismo la web y la API están abiertas a cualquiera que llegue a ellas.
 - **Paginación** en los listados.
 - Días de vacaciones que **pasan al año siguiente**.
 

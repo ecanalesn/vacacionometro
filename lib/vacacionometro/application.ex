@@ -7,6 +7,7 @@ defmodule Vacacionometro.Application do
   def start(_type, _args) do
     children = [
       Vacacionometro.Repo,
+      {Phoenix.PubSub, name: Vacacionometro.PubSub},
       VacacionometroWeb.Endpoint
     ]
 
