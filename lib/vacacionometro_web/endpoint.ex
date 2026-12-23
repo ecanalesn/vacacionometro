@@ -20,11 +20,6 @@ defmodule VacacionometroWeb.Endpoint do
 
   plug Plug.Static,
     at: "/vendor",
-    from: {:phoenix_html, "priv/static"},
-    only: ~w(phoenix_html.js)
-
-  plug Plug.Static,
-    at: "/vendor",
     from: {:phoenix_live_view, "priv/static"},
     only: ~w(phoenix_live_view.min.js)
 

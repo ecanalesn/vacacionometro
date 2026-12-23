@@ -4,7 +4,7 @@ defmodule VacacionometroWeb do
   `:router`, `:live_view` o `:html`.
   """
 
-  def static_paths, do: ~w(css js favicon.svg)
+  def static_paths, do: ~w(css js vendor favicon.svg)
 
   def router do
     quote do
@@ -44,12 +44,13 @@ defmodule VacacionometroWeb do
     quote do
       import VacacionometroWeb.Componentes
 
+      alias Phoenix.LiveView.JS
       alias VacacionometroWeb.{Fechas, Layouts}
 
       use Phoenix.VerifiedRoutes,
         endpoint: VacacionometroWeb.Endpoint,
         router: VacacionometroWeb.Router,
-        statics: VacacionometroWeb.static_paths() ++ ~w(vendor)
+        statics: VacacionometroWeb.static_paths()
     end
   end
 

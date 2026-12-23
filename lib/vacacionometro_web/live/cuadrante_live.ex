@@ -191,6 +191,8 @@ defmodule VacacionometroWeb.CuadranteLive do
           </ul>
         </section>
       </div>
+
+      <.modal_confirmar />
     </Layouts.app>
     """
   end

@@ -4,6 +4,7 @@ defmodule VacacionometroWeb.Componentes do
   """
   use Phoenix.Component
 
+  alias Phoenix.LiveView.JS
   alias Vacacionometro.Ausencias
   alias VacacionometroWeb.{ChangesetJSON, Fechas}
 
@@ -103,7 +104,82 @@ defmodule VacacionometroWeb.Componentes do
     """
   end
 
-  @doc "Botones para aprobar o rechazar una solicitud pendiente."
+  @doc """
+  Modal de Bootstrap que se abre al aparecer en la página. Al cerrarla se
+  ejecuta `al_cerrar`, que debe llevar a una ruta en la que ya no se muestre.
+  """
+  attr :id, :string, required: true
+  attr :titulo, :string, required: true
+  attr :al_cerrar, JS, required: true
+  slot :inner_block, required: true
+
+  def modal(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class="modal fade"
+      tabindex="-1"
+      aria-labelledby={"#{@id}-titulo"}
+      phx-hook="ModalAbierta"
+      phx-mounted={JS.ignore_attributes(~w(class style aria-hidden aria-modal role))}
+      data-al-cerrar={@al_cerrar}
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title" id={"#{@id}-titulo"}>{@titulo}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          {render_slot(@inner_block)}
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
+  Modal única para confirmar una revisión. Los botones de `acciones/1` la abren
+  y el hook la rellena con sus datos; por eso LiveView no toca su contenido.
+  """
+  def modal_confirmar(assigns) do
+    ~H"""
+    <div
+      id="confirmar"
+      class="modal fade"
+      tabindex="-1"
+      aria-labelledby="confirmar-titulo"
+      aria-describedby="confirmar-texto"
+      aria-hidden="true"
+      phx-hook="ModalConfirmar"
+      phx-update="ignore"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title" id="confirmar-titulo"></h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body" id="confirmar-texto">
+            <p><strong id="confirmar-resumen"></strong></p>
+            <p>Esta decisión no se puede deshacer.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="boton" data-bs-dismiss="modal">Cancelar</button>
+            <button
+              type="button"
+              id="confirmar-aceptar"
+              class="boton"
+              data-bs-dismiss="modal"
+              phx-click="revisar"
+            ></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  @doc "Botones para aprobar o rechazar una solicitud pendiente. Abren `modal_confirmar/1`."
   attr :solicitud, :map, required: true
   attr :nombre, :string, required: true
 
@@ -118,28 +194,17 @@ defmodule VacacionometroWeb.Componentes do
     ~H"""
     <div class="acciones">
       <button
+        :for={{accion, texto} <- [{"aprobar", "Aprobar"}, {"rechazar", "Rechazar"}]}
         type="button"
-        class="boton aprobar"
-        phx-click="revisar"
-        phx-value-id={@solicitud.id}
-        phx-value-accion="aprobar"
-        phx-disable-with="Aprobando…"
-        data-confirm={"¿Aprobar la solicitud de #{@resumen}? No se puede deshacer."}
-        aria-label={"Aprobar: #{@resumen}"}
+        class={["boton", accion]}
+        data-bs-toggle="modal"
+        data-bs-target="#confirmar"
+        data-id={@solicitud.id}
+        data-accion={accion}
+        data-resumen={@resumen}
+        aria-label={"#{texto}: #{@resumen}"}
       >
-        Aprobar
-      </button>
-      <button
-        type="button"
-        class="boton rechazar"
-        phx-click="revisar"
-        phx-value-id={@solicitud.id}
-        phx-value-accion="rechazar"
-        phx-disable-with="Rechazando…"
-        data-confirm={"¿Rechazar la solicitud de #{@resumen}? No se puede deshacer."}
-        aria-label={"Rechazar: #{@resumen}"}
-      >
-        Rechazar
+        {texto}
       </button>
     </div>
     """

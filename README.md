@@ -28,13 +28,13 @@ Vacacionómetro es una herramienta de recursos humanos: cada empleado pide sus v
 ## 🖥️ Pantallas
 - **Cuadrante** (`/`): quién falta cada día del mes, las solicitudes por revisar y el saldo de cada empleado.
 - **Solicitudes** (`/solicitudes`): listado con filtros por estado y empleado, que se guardan en la URL.
-- **Pedir ausencia** (`/solicitudes/nueva`): calcula los días laborables y el saldo que quedaría antes de enviarla.
+- **Pedir ausencia** (`/solicitudes/nueva`): se abre en una modal y calcula los días laborables y el saldo que quedaría antes de enviarla.
 - **Empleados** (`/empleados`): la plantilla con su saldo del año y el alta de empleados.
 
 Las pantallas **se actualizan solas**: si alguien aprueba una solicitud o llega una nueva por la API, cambia en todos los navegadores abiertos. Se adaptan al móvil y al modo oscuro.
 
 <p align="center">
-  <img src="docs/pedir-ausencia.png" alt="Formulario para pedir una ausencia, con los días laborables y el saldo que quedaría" width="620">
+  <img src="docs/pedir-ausencia.png" alt="Modal para pedir una ausencia, con los días laborables y el saldo que quedaría" width="620">
   <img src="docs/movil.png" alt="El cuadrante en un móvil, centrado en el día de hoy" width="212">
 </p>
 
@@ -125,7 +125,7 @@ curl http://localhost:4000/api/empleados/1/saldo?anio=2027
 ## 🧱 Cómo está hecha
 - **Elixir + Phoenix**, con **LiveView** para las pantallas y JSON para la API.
 - La web y la API usan **el mismo contexto**, así que cumplen las mismas reglas. Cada cambio se avisa por **PubSub** y las pantallas abiertas se refrescan.
-- **CSS propio y sin empaquetador**: no hace falta Node. El JavaScript de LiveView se sirve desde las dependencias.
+- **CSS propio, modales de Bootstrap y sin empaquetador**: no hace falta Node. De Bootstrap solo se carga el CSS de las modales. El JavaScript de LiveView se sirve desde las dependencias.
 - **Ecto** con **SQLite**: no hace falta instalar ningún servidor de base de datos.
 - Las reglas de negocio están en un **contexto** (`Vacacionometro.Ausencias`), separadas de los controladores, que solo traducen HTTP a llamadas al contexto. Los errores se convierten en respuestas HTTP en un único sitio (`FallbackController`).
 - Las comprobaciones contra la base de datos y la inserción van en la **misma transacción**, y el cambio de estado lleva la condición «pendiente» en el propio `UPDATE`.

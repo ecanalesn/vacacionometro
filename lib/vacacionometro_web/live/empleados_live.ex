@@ -1,6 +1,6 @@
 defmodule VacacionometroWeb.EmpleadosLive do
   @moduledoc """
-  Plantilla con el saldo del año en curso y alta de empleados.
+  Plantilla con el saldo del año en curso y modal de alta.
   """
   use VacacionometroWeb, :live_view
 
@@ -52,38 +52,6 @@ defmodule VacacionometroWeb.EmpleadosLive do
   end
 
   @impl true
-  def render(%{live_action: :nuevo} = assigns) do
-    ~H"""
-    <Layouts.app flash={@flash} seccion={:empleados}>
-      <section class="estrecha">
-        <h1>Añadir empleado</h1>
-        <.form for={@form} id="form-empleado" phx-change="validar" phx-submit="guardar" novalidate>
-          <.campo field={@form[:nombre]} label="Nombre y apellidos" autocomplete="off" />
-          <.campo
-            field={@form[:email]}
-            type="email"
-            label="Correo electrónico"
-            autocomplete="off"
-            phx-debounce="blur"
-          />
-          <.campo
-            field={@form[:dias_anuales]}
-            type="number"
-            label="Días de vacaciones al año"
-            ayuda="Días laborables, de lunes a viernes."
-            min="0"
-            max="365"
-          />
-          <div class="acciones">
-            <button class="boton principal" phx-disable-with="Guardando…">Añadir empleado</button>
-            <.link patch={~p"/empleados"} class="boton">Cancelar</.link>
-          </div>
-        </.form>
-      </section>
-    </Layouts.app>
-    """
-  end
-
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} seccion={:empleados}>
@@ -118,6 +86,38 @@ defmodule VacacionometroWeb.EmpleadosLive do
           </li>
         </ul>
       </section>
+
+      <.modal
+        :if={@live_action == :nuevo}
+        id="modal-empleado"
+        titulo="Añadir empleado"
+        al_cerrar={JS.patch(~p"/empleados")}
+      >
+        <.form for={@form} id="form-empleado" phx-change="validar" phx-submit="guardar" novalidate>
+          <div class="modal-body">
+            <.campo field={@form[:nombre]} label="Nombre y apellidos" autocomplete="off" />
+            <.campo
+              field={@form[:email]}
+              type="email"
+              label="Correo electrónico"
+              autocomplete="off"
+              phx-debounce="blur"
+            />
+            <.campo
+              field={@form[:dias_anuales]}
+              type="number"
+              label="Días de vacaciones al año"
+              ayuda="Días laborables, de lunes a viernes."
+              min="0"
+              max="365"
+            />
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="boton" data-bs-dismiss="modal">Cancelar</button>
+            <button class="boton principal" phx-disable-with="Guardando…">Añadir empleado</button>
+          </div>
+        </.form>
+      </.modal>
     </Layouts.app>
     """
   end

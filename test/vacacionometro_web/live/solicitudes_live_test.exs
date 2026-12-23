@@ -42,7 +42,9 @@ defmodule VacacionometroWeb.SolicitudesLiveTest do
       solicitud = solicitud_fixture(empleado)
       {:ok, vista, _html} = live(conn, "/solicitudes")
 
-      vista |> element("#solicitud-#{solicitud.id} button", "Rechazar") |> render_click()
+      vista
+      |> element("#confirmar-aceptar")
+      |> render_click(%{"id" => solicitud.id, "accion" => "rechazar"})
 
       assert has_element?(vista, "#solicitud-#{solicitud.id}", "Rechazada")
       refute has_element?(vista, "#solicitud-#{solicitud.id} button")
@@ -60,8 +62,17 @@ defmodule VacacionometroWeb.SolicitudesLiveTest do
 
       render_submit(formulario)
       assert_patch(vista, "/solicitudes")
+      refute has_element?(vista, "#modal-solicitud")
       assert render(vista) =~ "Solicitud enviada."
       assert [%{estado: "pendiente", dias: 5}] = Ausencias.list_solicitudes()
+    end
+
+    test "se abre en una modal sobre el listado", %{conn: conn, empleado: empleado} do
+      solicitud = solicitud_fixture(empleado)
+      {:ok, vista, _html} = live(conn, "/solicitudes/nueva")
+
+      assert has_element?(vista, "#modal-solicitud.modal #form-solicitud")
+      assert has_element?(vista, "#solicitud-#{solicitud.id}")
     end
 
     test "llega con el empleado elegido desde su ficha", %{conn: conn, empleado: empleado} do

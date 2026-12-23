@@ -16,8 +16,9 @@ defmodule VacacionometroWeb.Layouts do
           {assigns[:page_title]}
         </.live_title>
         <link rel="icon" href={~p"/favicon.svg"} />
+        <link rel="stylesheet" href={~p"/vendor/bootstrap-modal.css"} />
         <link rel="stylesheet" href={~p"/css/app.css"} />
-        <script defer src={~p"/vendor/phoenix_html.js"}>
+        <script defer src={~p"/vendor/bootstrap.bundle.min.js"}>
         </script>
         <script defer src={~p"/vendor/phoenix.min.js"}>
         </script>

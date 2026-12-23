@@ -65,8 +65,6 @@ main > section, .dos-columnas { padding-block: clamp(1.75rem, 4vw, 3rem); }
   gap: 1rem 2rem; margin-bottom: 1.5rem;
 }
 .cabecera p { margin-top: 0.5rem; }
-.estrecha > * { max-width: 36rem; margin-inline: auto; }
-.estrecha h1 { margin-bottom: 1.5rem; }
 .dos-columnas { display: grid; grid-template-columns: 3fr 2fr; gap: 2.5rem clamp(2rem, 5vw, 4.5rem); }
 
 .boton {
@@ -193,8 +191,33 @@ input:not([type="radio"]), select {
 .vacio { display: grid; justify-items: start; gap: 1rem; padding-block: 1.5rem; }
 .pagina-error { display: grid; gap: 1rem; place-content: center; min-height: 100vh; padding: 1rem; }
 
+/* Modales de Bootstrap con los colores de la aplicación */
+.modal {
+  --bs-modal-width: 36rem;
+  --bs-modal-padding: 1.25rem;
+  --bs-modal-bg: var(--fondo);
+  --bs-modal-color: var(--tinta);
+  --bs-modal-border-color: var(--linea);
+  --bs-modal-border-width: 1px;
+  --bs-modal-border-radius: 12px;
+  --bs-modal-inner-border-radius: 11px;
+  --bs-modal-header-padding: 1rem 1.25rem;
+  --bs-modal-header-border-color: var(--linea);
+  --bs-modal-footer-border-color: var(--linea);
+  --bs-modal-title-line-height: 1.2;
+  --bs-modal-box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
+}
+.modal-backdrop { --bs-backdrop-bg: #141c2e; }
+.modal-title { margin: 0; }
+.modal .btn-close { width: 20px; height: 20px; padding: 12px; }
+.modal-body > :last-child { margin-bottom: 0; }
+#confirmar-texto p + p { margin-top: 0.35rem; color: var(--suave); }
+@media (prefers-color-scheme: dark) {
+  .modal .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+}
+
 /* Avisos */
-.avisos { position: fixed; right: 1rem; bottom: 1rem; z-index: 4; display: grid; gap: 0.5rem; max-width: calc(100vw - 2rem); }
+.avisos { position: fixed; right: 1rem; bottom: 1rem; z-index: 1100; display: grid; gap: 0.5rem; max-width: calc(100vw - 2rem); }
 .aviso {
   display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.25rem 0.25rem 1rem;
   border-radius: 8px; background: var(--marino); color: #fff; box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);

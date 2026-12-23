@@ -1,6 +1,6 @@
 defmodule VacacionometroWeb.SolicitudesLive do
   @moduledoc """
-  Listado de solicitudes con filtros y formulario para pedir una ausencia.
+  Listado de solicitudes con filtros y modal para pedir una ausencia.
   """
   use VacacionometroWeb, :live_view
 
@@ -29,6 +29,7 @@ defmodule VacacionometroWeb.SolicitudesLive do
 
     socket
     |> assign(page_title: "Pedir ausencia")
+    |> cargar_solicitudes()
     |> asignar_form(Solicitud.changeset(%Solicitud{}, inicial))
   end
 
@@ -48,7 +49,7 @@ defmodule VacacionometroWeb.SolicitudesLive do
         {:noreply,
          socket
          |> put_flash(:info, "Solicitud enviada. Queda pendiente de revisión.")
-         |> push_patch(to: ~p"/solicitudes")}
+         |> push_patch(to: ~p"/solicitudes?#{socket.assigns.filtros}")}
 
       {:error, changeset} ->
         {:noreply, asignar_form(socket, %{changeset | action: :insert})}
@@ -59,10 +60,10 @@ defmodule VacacionometroWeb.SolicitudesLive do
 
   @impl true
   def handle_info(:ausencias_actualizadas, socket) do
-    socket = cargar_empleados(socket)
+    socket = socket |> cargar_empleados() |> cargar_solicitudes()
 
     case socket.assigns.live_action do
-      :index -> {:noreply, cargar_solicitudes(socket)}
+      :index -> {:noreply, socket}
       # El saldo que ve quien está rellenando el formulario puede haber cambiado.
       :nueva -> {:noreply, asignar_form(socket, socket.assigns.form.source)}
     end
@@ -118,79 +119,6 @@ defmodule VacacionometroWeb.SolicitudesLive do
   end
 
   @impl true
-  def render(%{live_action: :nueva} = assigns) do
-    ~H"""
-    <Layouts.app flash={@flash} seccion={:solicitudes}>
-      <section class="estrecha">
-        <h1>Pedir ausencia</h1>
-
-        <div :if={@empleados == []} class="vacio">
-          <p>Antes de pedir una ausencia tiene que haber algún empleado.</p>
-          <.link navigate={~p"/empleados/nuevo"} class="boton principal">Añadir empleado</.link>
-        </div>
-
-        <.form
-          :if={@empleados != []}
-          for={@form}
-          id="form-solicitud"
-          phx-change="validar"
-          phx-submit="guardar"
-          novalidate
-        >
-          <.campo
-            field={@form[:empleado_id]}
-            type="select"
-            label="Empleado"
-            prompt="Elige un empleado"
-            options={Enum.map(@empleados, &{&1.nombre, &1.id})}
-          />
-
-          <fieldset>
-            <legend>Tipo</legend>
-            <div class="opciones">
-              <label :for={tipo <- Solicitud.tipos()} class={tipo}>
-                <input
-                  type="radio"
-                  id={"solicitud_tipo_#{tipo}"}
-                  name={@form[:tipo].name}
-                  value={tipo}
-                  checked={@form[:tipo].value == tipo}
-                />
-                {nombre_tipo(tipo)}
-              </label>
-            </div>
-          </fieldset>
-
-          <div class="pareja">
-            <.campo field={@form[:fecha_inicio]} type="date" label="Primer día" />
-            <.campo field={@form[:fecha_fin]} type="date" label="Último día" />
-          </div>
-
-          <.campo field={@form[:motivo]} label="Motivo (opcional)" maxlength="500" />
-
-          <div id="resumen" class="resumen" aria-live="polite">
-            <p :if={!@resumen}>
-              Elige empleado y fechas para ver cuántos días laborables son.
-            </p>
-            <p
-              :if={@resumen}
-              class={@resumen.gasta? && @resumen.dias > @resumen.disponibles && "exceso"}
-            >
-              <strong>{plural(@resumen.dias, "día laborable", "días laborables")}</strong>
-              {texto_saldo(@resumen)}
-            </p>
-          </div>
-
-          <div class="acciones">
-            <button class="boton principal" phx-disable-with="Enviando…">Enviar solicitud</button>
-            <.link patch={~p"/solicitudes"} class="boton">Cancelar</.link>
-          </div>
-        </.form>
-      </section>
-    </Layouts.app>
-    """
-  end
-
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} seccion={:solicitudes}>
@@ -257,6 +185,79 @@ defmodule VacacionometroWeb.SolicitudesLive do
           </tbody>
         </table>
       </section>
+
+      <.modal_confirmar />
+
+      <.modal
+        :if={@live_action == :nueva}
+        id="modal-solicitud"
+        titulo="Pedir ausencia"
+        al_cerrar={JS.patch(~p"/solicitudes?#{@filtros}")}
+      >
+        <div :if={@empleados == []} class="modal-body vacio">
+          <p>Antes de pedir una ausencia tiene que haber algún empleado.</p>
+          <.link navigate={~p"/empleados/nuevo"} class="boton principal">Añadir empleado</.link>
+        </div>
+
+        <.form
+          :if={@empleados != []}
+          for={@form}
+          id="form-solicitud"
+          phx-change="validar"
+          phx-submit="guardar"
+          novalidate
+        >
+          <div class="modal-body">
+            <.campo
+              field={@form[:empleado_id]}
+              type="select"
+              label="Empleado"
+              prompt="Elige un empleado"
+              options={Enum.map(@empleados, &{&1.nombre, &1.id})}
+            />
+
+            <fieldset>
+              <legend>Tipo</legend>
+              <div class="opciones">
+                <label :for={tipo <- Solicitud.tipos()} class={tipo}>
+                  <input
+                    type="radio"
+                    id={"solicitud_tipo_#{tipo}"}
+                    name={@form[:tipo].name}
+                    value={tipo}
+                    checked={@form[:tipo].value == tipo}
+                  />
+                  {nombre_tipo(tipo)}
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="pareja">
+              <.campo field={@form[:fecha_inicio]} type="date" label="Primer día" />
+              <.campo field={@form[:fecha_fin]} type="date" label="Último día" />
+            </div>
+
+            <.campo field={@form[:motivo]} label="Motivo (opcional)" maxlength="500" />
+
+            <div id="resumen" class="resumen" aria-live="polite">
+              <p :if={!@resumen}>
+                Elige empleado y fechas para ver cuántos días laborables son.
+              </p>
+              <p
+                :if={@resumen}
+                class={@resumen.gasta? && @resumen.dias > @resumen.disponibles && "exceso"}
+              >
+                <strong>{plural(@resumen.dias, "día laborable", "días laborables")}</strong>
+                {texto_saldo(@resumen)}
+              </p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="boton" data-bs-dismiss="modal">Cancelar</button>
+            <button class="boton principal" phx-disable-with="Enviando…">Enviar solicitud</button>
+          </div>
+        </.form>
+      </.modal>
     </Layouts.app>
     """
   end

@@ -47,7 +47,15 @@ defmodule VacacionometroWeb.CuadranteLiveTest do
     solicitud = solicitud_fixture(empleado_fixture())
     {:ok, vista, _html} = live(conn, "/?mes=2027-03")
 
-    vista |> element("#pendiente-#{solicitud.id} button", "Aprobar") |> render_click()
+    assert has_element?(
+             vista,
+             "#pendiente-#{solicitud.id} button[data-bs-target='#confirmar'][data-accion='aprobar'][data-id='#{solicitud.id}']"
+           )
+
+    # El hook copia estos datos del botón a la modal de confirmación.
+    vista
+    |> element("#confirmar-aceptar")
+    |> render_click(%{"id" => solicitud.id, "accion" => "aprobar"})
 
     assert render(vista) =~ "Solicitud aprobada."
     refute has_element?(vista, "#pendiente-#{solicitud.id}")
@@ -91,7 +99,7 @@ defmodule VacacionometroWeb.CuadranteLiveTest do
 
   test "sirve la hoja de estilos y el JavaScript", %{conn: conn} do
     for ruta <-
-          ~w(/css/app.css /js/app.js /favicon.svg /vendor/phoenix.min.js /vendor/phoenix_html.js
+          ~w(/css/app.css /js/app.js /favicon.svg /vendor/phoenix.min.js /vendor/bootstrap.bundle.min.js /vendor/bootstrap-modal.css
              /vendor/phoenix_live_view.min.js) do
       assert get(conn, ruta).status == 200, "no se sirve #{ruta}"
     end
