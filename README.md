@@ -9,7 +9,7 @@ Aplicación web en Phoenix LiveView y API REST, hechas con Elixir.</p>
 
 <p align="center">
   <strong><a href="https://vacacionometro.onrender.com">Ver la demo</a></strong><br>
-  <sub>Si lleva un rato sin visitas, tarda cerca de un minuto en despertar.</sub>
+  <sub>Si lleva un rato sin visitas, tarda alrededor de un minuto en despertar.</sub>
 </p>
 
 <p align="center">
