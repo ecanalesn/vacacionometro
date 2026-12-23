@@ -7,7 +7,12 @@ defmodule Vacacionometro.Application do
   def start(_type, _args) do
     children = [
       Vacacionometro.Repo,
+      # En una release no hay `mix ecto.migrate`: las migraciones van al arrancar.
+      {Ecto.Migrator,
+       repos: Application.fetch_env!(:vacacionometro, :ecto_repos),
+       skip: is_nil(System.get_env("RELEASE_NAME"))},
       {Phoenix.PubSub, name: Vacacionometro.PubSub},
+      Vacacionometro.Demo,
       VacacionometroWeb.Endpoint
     ]
 

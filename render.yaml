@@ -1,0 +1,16 @@
+# Blueprint de Render: demo gratuita con datos ficticios.
+# El disco del plan gratuito se borra en cada reinicio, así que la base de
+# datos vuelve sola a los datos de ejemplo.
+services:
+  - type: web
+    name: vacacionometro
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: DEMO
+        value: "true"

@@ -56,6 +56,10 @@ defmodule VacacionometroWeb.Layouts do
       <.link navigate={~p"/solicitudes/nueva"} class="boton destacado">Pedir ausencia</.link>
     </header>
 
+    <p :if={Vacacionometro.Demo.activa?()} class="demo">
+      Demo con datos ficticios. Cualquiera puede verlos y cambiarlos: no escribas datos reales.
+    </p>
+
     <main id="contenido">
       {render_slot(@inner_block)}
     </main>

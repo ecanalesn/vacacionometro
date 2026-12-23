@@ -147,6 +147,18 @@ mix phx.server    # arranca en http://localhost:4000
 
 Para empezar de cero con los datos de ejemplo: `mix ecto.reset`.
 
+## ☁️ Publicarla en Render
+El repositorio incluye un `Dockerfile` y un `render.yaml` con todo configurado para el plan gratuito:
+
+1. En [Render](https://dashboard.render.com), elige **New → Blueprint** y conecta este repositorio.
+2. Confirma el servicio `vacacionometro`. Render genera la clave secreta y publica la web con HTTPS.
+
+Cada `push` a `main` se publica solo cuando pasan los tests.
+
+- Se publica en **modo demo** (`DEMO=true`): carga los datos de ejemplo y avisa de que son ficticios.
+- El disco del plan gratuito **se borra en cada reinicio**, y la demo vuelve a los datos de ejemplo.
+- Tras 15 minutos sin visitas se duerme, y la siguiente tarda cerca de un minuto en cargar.
+
 ## ✅ Tests
 ```bash
 mix test
@@ -155,8 +167,8 @@ mix test
 Hay tests del cálculo de días laborables, de cada regla de negocio del contexto, de las pantallas y de todos los endpoints, incluidas las respuestas de error. Usan fechas fijas, así que dan el mismo resultado se ejecuten el día que se ejecuten. GitHub Actions los pasa en cada `push`.
 
 ## 🛣️ Próximos pasos
+- **Inicio de sesión con roles** (la prioridad): que cada empleado solo vea y pida lo suyo, y solo los responsables puedan aprobar. Ahora mismo la web y la API están abiertas a cualquiera, así que no debe usarse con datos reales.
 - **Festivos** nacionales y locales, para que tampoco cuenten como días de vacaciones.
-- **Autenticación y roles**: que cada empleado solo vea lo suyo y solo los responsables puedan aprobar. Ahora mismo la web y la API están abiertas a cualquiera que llegue a ellas.
 - **Paginación** en los listados.
 - Días de vacaciones que **pasan al año siguiente**.
 

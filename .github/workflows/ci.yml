@@ -29,3 +29,21 @@ jobs:
       - run: mix deps.get
       - run: mix compile
       - run: mix test
+
+  imagen:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker build -t vacacionometro .
+
+      # Arranca igual que en Render y comprueba que la web y la API responden.
+      - name: Probar la imagen
+        run: |
+          docker run -d --name app -p 10000:10000 -e PORT=10000 -e DEMO=true \
+            -e SECRET_KEY_BASE="$(openssl rand -base64 32)" vacacionometro
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:10000/ | grep "Demo con datos ficticios"
+          curl -fsS http://localhost:10000/api/empleados | grep "Ana García"
+      - if: always()
+        run: docker logs app

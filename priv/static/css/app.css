@@ -58,6 +58,8 @@ main > section, .dos-columnas { padding-block: clamp(1.75rem, 4vw, 3rem); }
 .barra nav a:hover { color: #fff; }
 .barra nav a[aria-current] { color: #fff; border-color: var(--lima); font-weight: 600; }
 
+.demo { padding: 0.5rem 1rem; background: var(--lima); color: var(--marino); text-align: center; font-size: 0.9375rem; }
+
 .cabecera {
   display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
   gap: 1rem 2rem; margin-bottom: 1.5rem;
