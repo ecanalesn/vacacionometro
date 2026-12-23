@@ -7,6 +7,10 @@ Aplicación web en Phoenix LiveView y API REST, hechas con Elixir.</p>
   <a href="https://github.com/ecanalesn/vacacionometro/actions/workflows/ci.yml"><img src="https://github.com/ecanalesn/vacacionometro/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
+<p align="center">
+  <img src="docs/cuadrante.png" alt="Cuadrante de diciembre: las ausencias de cada empleado por días, las solicitudes por revisar y el saldo de vacaciones" width="900">
+</p>
+
 Vacacionómetro es una herramienta de recursos humanos: cada empleado pide sus vacaciones, sus asuntos propios o su baja, la persona responsable las aprueba o las rechaza, y la aplicación lleva la cuenta de los días que le quedan a cada uno. Las reglas se aplican siempre en el servidor, así que da igual desde dónde llegue la petición: nunca se aprueban más días de los que tiene un empleado ni dos ausencias a la vez.
 
 ## 🎯 Qué hace
@@ -23,6 +27,11 @@ Vacacionómetro es una herramienta de recursos humanos: cada empleado pide sus v
 - **Empleados** (`/empleados`): la plantilla con su saldo del año y el alta de empleados.
 
 Las pantallas **se actualizan solas**: si alguien aprueba una solicitud o llega una nueva por la API, cambia en todos los navegadores abiertos. Se adaptan al móvil y al modo oscuro.
+
+<p align="center">
+  <img src="docs/pedir-ausencia.png" alt="Formulario para pedir una ausencia, con los días laborables y el saldo que quedaría" width="620">
+  <img src="docs/movil.png" alt="El cuadrante en un móvil, centrado en el día de hoy" width="212">
+</p>
 
 ## 📏 Reglas de negocio
 - 📅 **Fechas coherentes**: la fecha de fin no puede ser anterior a la de inicio, y las dos tienen que ser del mismo año (el saldo se lleva por año natural).
@@ -120,6 +129,7 @@ curl http://localhost:4000/api/empleados/1/saldo?anio=2027
 lib/
 ├── vacacionometro/
 │   ├── ausencias.ex              ← contexto: reglas de negocio y saldo
+│   ├── demo.ex                   ← modo demo: datos de ejemplo al arrancar
 │   └── ausencias/
 │       ├── empleado.ex           ← schema y validaciones
 │       ├── solicitud.ex          ← schema, validaciones y cálculo de días
@@ -135,10 +145,11 @@ priv/repo/
 ├── migrations/                   ← tablas empleados y solicitudes
 └── seeds.exs                     ← datos de ejemplo
 test/                             ← tests del contexto, de las pantallas y de los controladores
+Dockerfile, render.yaml           ← despliegue
 ```
 
 ## 🚀 Arrancarla en local
-Necesitas **Elixir 1.15 o superior** (con Erlang/OTP). En Windows, el instalador está en [elixir-lang.org/install.html](https://elixir-lang.org/install.html#windows).
+Necesitas **Elixir 1.17 o superior** (con Erlang/OTP). En Windows, el instalador está en [elixir-lang.org/install.html](https://elixir-lang.org/install.html#windows).
 
 ```bash
 mix setup         # instala dependencias, crea la base de datos y carga datos de ejemplo
@@ -159,12 +170,22 @@ Cada `push` a `main` se publica solo cuando pasan los tests.
 - El disco del plan gratuito **se borra en cada reinicio**, y la demo vuelve a los datos de ejemplo.
 - Tras 15 minutos sin visitas se duerme, y la siguiente tarda cerca de un minuto en cargar.
 
+Para publicarla en otro sitio, la imagen de Docker se configura con variables de entorno:
+
+| Variable | Para qué sirve |
+|---|---|
+| `SECRET_KEY_BASE` | Obligatoria. Firma las sesiones; se genera con `mix phx.gen.secret` |
+| `PHX_HOST` | Dominio público. En Render se detecta solo |
+| `PORT` | Puerto en el que escucha (por defecto, 4000) |
+| `DATABASE_PATH` | Archivo de SQLite (por defecto, `/app/data/vacacionometro.db`) |
+| `DEMO` | Con `true`, activa el modo demo |
+
 ## ✅ Tests
 ```bash
 mix test
 ```
 
-Hay tests del cálculo de días laborables, de cada regla de negocio del contexto, de las pantallas y de todos los endpoints, incluidas las respuestas de error. Usan fechas fijas, así que dan el mismo resultado se ejecuten el día que se ejecuten. GitHub Actions los pasa en cada `push`.
+Hay tests del cálculo de días laborables, de cada regla de negocio del contexto, de las pantallas y de todos los endpoints, incluidas las respuestas de error. Usan fechas fijas, así que dan el mismo resultado se ejecuten el día que se ejecuten. GitHub Actions los pasa en cada `push`, y además construye la imagen de Docker y comprueba que la web y la API responden.
 
 ## 🛣️ Próximos pasos
 - **Inicio de sesión con roles** (la prioridad): que cada empleado solo vea y pida lo suyo, y solo los responsables puedan aprobar. Ahora mismo la web y la API están abiertas a cualquiera, así que no debe usarse con datos reales.

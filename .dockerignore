@@ -6,3 +6,4 @@ test
 *.db
 *.db-*
 erl_crash.dump
+docs
